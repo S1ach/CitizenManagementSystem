@@ -1,0 +1,175 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+
+  --color-background: hsl(210 40% 98%);
+  --color-foreground: hsl(222.2 84% 4.9%);
+
+  --color-card: hsl(0 0% 100%);
+  --color-card-foreground: hsl(222.2 84% 4.9%);
+
+  --color-popover: hsl(0 0% 100%);
+  --color-popover-foreground: hsl(222.2 84% 4.9%);
+
+  --color-primary: hsl(221.2 83.2% 53.3%);
+  --color-primary-foreground: hsl(210 40% 98%);
+
+  --color-secondary: hsl(210 40% 96.1%);
+  --color-secondary-foreground: hsl(222.2 47.4% 11.2%);
+
+  --color-muted: hsl(210 40% 96.1%);
+  --color-muted-foreground: hsl(215.4 16.3% 46.9%);
+
+  --color-accent: hsl(210 40% 96.1%);
+  --color-accent-foreground: hsl(222.2 47.4% 11.2%);
+
+  --color-destructive: hsl(0 84.2% 60.2%);
+  --color-destructive-foreground: hsl(210 40% 98%);
+
+  --color-border: hsl(214.3 31.8% 91.4%);
+  --color-input: hsl(214.3 31.8% 91.4%);
+  --color-ring: hsl(221.2 83.2% 53.3%);
+
+  --color-chart-1: hsl(221.2 83.2% 53.3%);
+  --color-chart-2: hsl(160 60% 45%);
+  --color-chart-3: hsl(30 80% 55%);
+  --color-chart-4: hsl(280 65% 60%);
+  --color-chart-5: hsl(340 75% 55%);
+
+  --color-sidebar: hsl(0 0% 100%);
+  --color-sidebar-foreground: hsl(222.2 84% 4.9%);
+  --color-sidebar-primary: hsl(221.2 83.2% 53.3%);
+  --color-sidebar-primary-foreground: hsl(210 40% 98%);
+  --color-sidebar-accent: hsl(210 40% 96.1%);
+  --color-sidebar-accent-foreground: hsl(222.2 47.4% 11.2%);
+  --color-sidebar-border: hsl(214.3 31.8% 91.4%);
+  --color-sidebar-ring: hsl(221.2 83.2% 53.3%);
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* Remove default focus outline from SVGs and Recharts charts */
+.recharts-wrapper:focus,
+.recharts-wrapper *:focus,
+svg:focus,
+svg *:focus,
+.recharts-surface:focus,
+.recharts-surface *:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Premium Obsidian Dark Mode */
+.dark {
+  --color-background: hsl(230 15% 8%);
+  --color-foreground: hsl(220 15% 92%);
+
+  --color-card: hsl(228 15% 11%);
+  --color-card-foreground: hsl(220 15% 92%);
+
+  --color-popover: hsl(228 18% 12%);
+  --color-popover-foreground: hsl(220 15% 92%);
+
+  --color-primary: hsl(225 75% 60%);
+  --color-primary-foreground: hsl(0 0% 100%);
+
+  --color-secondary: hsl(228 12% 16%);
+  --color-secondary-foreground: hsl(220 12% 85%);
+
+  --color-muted: hsl(228 12% 14%);
+  --color-muted-foreground: hsl(220 10% 55%);
+
+  --color-accent: hsl(228 14% 16%);
+  --color-accent-foreground: hsl(220 12% 88%);
+
+  --color-destructive: hsl(0 72% 50%);
+  --color-destructive-foreground: hsl(0 0% 100%);
+
+  --color-border: hsl(228 10% 18%);
+  --color-input: hsl(228 12% 15%);
+  --color-ring: hsl(225 75% 60%);
+
+  --color-chart-1: hsl(225 75% 60%);
+  --color-chart-2: hsl(162 60% 48%);
+  --color-chart-3: hsl(32 85% 58%);
+  --color-chart-4: hsl(280 65% 62%);
+  --color-chart-5: hsl(340 72% 58%);
+
+  --color-sidebar: hsl(230 16% 9%);
+  --color-sidebar-foreground: hsl(220 15% 90%);
+  --color-sidebar-primary: hsl(225 75% 60%);
+  --color-sidebar-primary-foreground: hsl(0 0% 100%);
+  --color-sidebar-accent: hsl(228 14% 14%);
+  --color-sidebar-accent-foreground: hsl(220 12% 88%);
+  --color-sidebar-border: hsl(228 10% 16%);
+  --color-sidebar-ring: hsl(225 75% 60%);
+}
+
+/* Micro-animations and hover glow effects for charts */
+.recharts-pie-sector {
+  transition:
+    filter 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.recharts-pie-sector:hover {
+  filter: brightness(1.12) saturate(1.15) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
+  cursor: pointer;
+}
+
+.recharts-rectangle {
+  transition: filter 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.recharts-rectangle:hover {
+  filter: brightness(1.12) saturate(1.15) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
+  cursor: pointer;
+}
+
+.recharts-area-dot {
+  transition:
+    r 0.2s ease-in-out,
+    filter 0.2s ease-in-out;
+}
+.recharts-area-dot:hover {
+  r: 7;
+  filter: brightness(1.15);
+  cursor: pointer;
+}
+
+.recharts-active-dot {
+  animation: pulse-glow 2s infinite;
+}
+
+@keyframes pulse-glow {
+  0% {
+    r: 5;
+    stroke-opacity: 0.8;
+  }
+  50% {
+    r: 8;
+    stroke-opacity: 0.3;
+  }
+  100% {
+    r: 5;
+    stroke-opacity: 0.8;
+  }
+}
