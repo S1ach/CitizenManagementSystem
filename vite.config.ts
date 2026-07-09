@@ -16,7 +16,11 @@ export default defineConfig({
       output: {
         // Разбиваем тяжёлые зависимости в отдельные чанки
         manualChunks(id: string) {
-          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/react-router')) {
+          if (
+            id.includes('node_modules/react-dom') ||
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-router')
+          ) {
             return 'vendor-react';
           }
           if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) {
@@ -25,7 +29,7 @@ export default defineConfig({
           if (id.includes('node_modules/@tanstack')) {
             return 'vendor-table';
           }
-          if (id.includes('node_modules/radix-ui') || id.includes('node_modules/@radix-ui') || id.includes('node_modules/lucide-react')) {
+          if (id.includes('node_modules/radix-ui') || id.includes('node_modules/lucide-react')) {
             return 'vendor-ui';
           }
           // faker вынесен в отдельный чанк — при подключении реального API его можно будет удалить
