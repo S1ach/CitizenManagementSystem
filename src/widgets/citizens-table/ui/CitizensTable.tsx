@@ -8,14 +8,7 @@ import {
   type RowSelectionState,
   type ColumnDef,
 } from '@tanstack/react-table';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/shared/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Button } from '@/shared/ui/button';
@@ -67,8 +60,10 @@ export function CitizensTable({
           <Checkbox
             checked={
               selectAllFiltered
-                ? (!!data?.data && data.data.length > 0 && data.data.every((c) => !excludedRows[c.id]))
-                : (!!data?.data && data.data.length > 0 && data.data.every((_, i) => rowSelection[i]))
+                ? !!data?.data &&
+                  data.data.length > 0 &&
+                  data.data.every((c) => !excludedRows[c.id])
+                : !!data?.data && data.data.length > 0 && data.data.every((c) => rowSelection[c.id])
             }
             onCheckedChange={(value) => {
               const checked = !!value;
@@ -96,7 +91,7 @@ export function CitizensTable({
         cell: ({ row }) => {
           const isSelected = selectAllFiltered
             ? !excludedRows[row.original.id]
-            : !!rowSelection[row.index];
+            : !!rowSelection[row.original.id];
           return (
             <Checkbox
               checked={isSelected}
@@ -115,9 +110,9 @@ export function CitizensTable({
                 } else {
                   const newSelection = { ...rowSelection };
                   if (checked) {
-                    newSelection[row.index] = true;
+                    newSelection[row.original.id] = true;
                   } else {
-                    delete newSelection[row.index];
+                    delete newSelection[row.original.id];
                   }
                   onRowSelectionChange(newSelection);
                 }
@@ -132,7 +127,15 @@ export function CitizensTable({
       },
       ...citizensColumns.filter((col) => col.id !== 'select'),
     ];
-  }, [selectAllFiltered, rowSelection, data, onSelectAllFilteredChange, onRowSelectionChange, excludedRows, onExcludedRowsChange]);
+  }, [
+    selectAllFiltered,
+    rowSelection,
+    data,
+    onSelectAllFilteredChange,
+    onRowSelectionChange,
+    excludedRows,
+    onExcludedRowsChange,
+  ]);
 
   const table = useReactTable({
     data: data?.data ?? [],
@@ -146,10 +149,10 @@ export function CitizensTable({
       onSortingChange(newSorting);
     },
     onRowSelectionChange: (updater) => {
-      const newSelection =
-        typeof updater === 'function' ? updater(rowSelection) : updater;
+      const newSelection = typeof updater === 'function' ? updater(rowSelection) : updater;
       onRowSelectionChange(newSelection);
     },
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
     manualSorting: true,
     manualPagination: true,
@@ -253,12 +256,10 @@ export function CitizensTable({
       <div className="flex items-center justify-between">
         <div className="text-sm text-muted-foreground">
           {selectedCount > 0 && (
-            <span className="mr-4 font-medium text-primary">
-              Выбрано строк: {selectedCount}
-            </span>
+            <span className="mr-4 font-medium text-primary">Выбрано строк: {selectedCount}</span>
           )}
-          Показано {(page - 1) * data.pageSize + 1}–
-          {Math.min(page * data.pageSize, data.total)} из {data.total} записей
+          Показано {(page - 1) * data.pageSize + 1}–{Math.min(page * data.pageSize, data.total)} из{' '}
+          {data.total} записей
         </div>
 
         <div className="flex items-center gap-1">
