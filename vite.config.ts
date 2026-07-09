@@ -11,6 +11,22 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    headers: {
+      // Пример CSP и заголовков безопасности для локальной разработки
+      // 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' http://localhost:3000;",
+      // 'X-Frame-Options': 'DENY',
+      // 'X-Content-Type-Options': 'nosniff',
+    },
+  },
+  preview: {
+    headers: {
+      // Пример CSP и заголовков безопасности для превью-сборки
+      // 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' http://localhost:3000;",
+      // 'X-Frame-Options': 'DENY',
+      // 'X-Content-Type-Options': 'nosniff',
+    },
+  },
   build: {
     rollupOptions: {
       output: {
