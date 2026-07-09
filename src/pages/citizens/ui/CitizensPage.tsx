@@ -36,7 +36,10 @@ export function CitizensPage() {
 
   const debouncedSearch = useDebounce(search, 400);
 
-  const regions = getAllRegions();
+  const { data: regions = [] } = useQuery({
+    queryKey: ['regions'],
+    queryFn: getAllRegions,
+  });
 
   // Мемоизация параметров запроса, чтобы не пересоздавать объект при каждом рендере
   const queryParams = useMemo<CitizensQueryParams>(
