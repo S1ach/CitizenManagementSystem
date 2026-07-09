@@ -8,11 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "eslint . --ext .ts,.tsx --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\"",
+    "oxlint": "oxlint -c .oxlintrc.json",
     "preview": "vite preview",
     "prepare": "husky"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
+      "oxlint -c .oxlintrc.json",
       "eslint --fix",
       "prettier --write"
     ],
