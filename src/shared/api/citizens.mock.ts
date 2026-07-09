@@ -248,7 +248,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const maleCitizens = citizens.filter((c) => c.gender === 'male').length;
   const femaleCitizens = citizens.filter((c) => c.gender === 'female').length;
 
-  const ages = citizens.map((c) => calculateAge(c.birthDate));
+  const ages = citizens.map((c) => getCitizenAge(c));
   const averageAge = Math.round(ages.reduce((sum, age) => sum + age, 0) / ages.length);
 
   const newThisMonth = citizens.filter((c) => {
@@ -271,7 +271,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     maleCitizens,
     femaleCitizens,
     averageAge,
-    newRegistrationsThisMonth: newThisMonth || 12,
+    newRegistrationsThisMonth: newThisMonth,
     totalApplications: totalApps,
     pendingApplications: pendingApps,
   };
@@ -292,7 +292,7 @@ export async function getAgeDistribution(): Promise<{ range: string; count: numb
   return ranges.map(({ label, min, max }) => ({
     range: label,
     count: citizens.filter((c) => {
-      const age = calculateAge(c.birthDate);
+      const age = getCitizenAge(c);
       return age >= min && age <= max;
     }).length,
   }));
@@ -343,11 +343,10 @@ export async function getMonthlyRegistrations(): Promise<{ month: string; count:
   const currentYear = new Date().getFullYear();
   return months.map((month, i) => ({
     month,
-    count:
-      citizens.filter((c) => {
-        const d = new Date(c.createdAt);
-        return d.getMonth() === i && d.getFullYear() === currentYear;
-      }).length || Math.floor(Math.random() * 15) + 5,
+    count: citizens.filter((c) => {
+      const d = new Date(c.createdAt);
+      return d.getMonth() === i && d.getFullYear() === currentYear;
+    }).length,
   }));
 }
 
