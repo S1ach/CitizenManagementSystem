@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { SortingState, RowSelectionState } from '@tanstack/react-table';
-import { getCitizens, getAllRegions } from '@/shared/api/citizens';
+import { getCitizens, getFilteredCitizens, getAllRegions } from '@/shared/api/citizens';
 import { useDebounce } from '@/shared/hooks/use-debounce';
 import { CitizensTable } from '@/widgets/citizens-table/ui/CitizensTable';
 import type {
@@ -87,58 +87,34 @@ export function CitizensPage() {
     setPage(1);
   }, []);
 
+  // TODO: Получать canExportPII из серверной проверки прав пользователя
+  const canExportPII = false;
+
   /**
    * Экспортирует отфильтрованный или выделенный список граждан в файл Excel (.xlsx).
-   * Использует библиотеку XLSX. Если записи не выбраны, выгружается весь отфильтрованный список.
+   * Использует библиотеку ExcelJS. Если записи не выбраны, выгружается весь отфильтрованный список.
+   * ПДн-колонки (ИНН, СНИЛС, паспорт) скрыты по умолчанию (canExportPII = false).
    */
   const handleExport = useCallback(async () => {
     setIsExporting(true);
     try {
-      // TODO: Добавить валидацию полей на бэке перед выгрузкой
       let exportData: Citizen[] = [];
 
       if (selectAllFiltered) {
-        const fullResult = await getCitizens({
-          ...queryParams,
-          page: 1,
-          pageSize: 999999,
-        });
-        exportData = fullResult.data.filter((c) => !excludedRows[c.id]);
+        const allFiltered = await getFilteredCitizens(queryParams);
+        exportData = allFiltered.filter((c) => !excludedRows[c.id]);
       } else if (selectedCount > 0) {
         if (data?.data) {
-          exportData = data.data.filter((_, index) => rowSelection[index]);
+          exportData = data.data.filter((c) => rowSelection[c.id]);
         }
       } else {
-        const fullResult = await getCitizens({
-          ...queryParams,
-          page: 1,
-          pageSize: 999999,
-        });
-        exportData = fullResult.data;
+        exportData = await getFilteredCitizens(queryParams);
       }
 
       if (exportData.length === 0) {
         toast.error('Нет данных для экспорта');
         return;
       }
-
-      const headers = [
-        'ФИО',
-        'Дата рождения',
-        'Пол',
-        'ИНН',
-        'СНИЛС',
-        'Паспортные данные',
-        'Телефон',
-        'Email',
-        'Регион',
-        'Город',
-        'Адрес',
-        'Семейное положение',
-        'Социальный статус',
-        'Статус',
-        'Дата регистрации',
-      ];
 
       const statusLabels: Record<string, string> = {
         active: 'Активен',
@@ -151,52 +127,74 @@ export function CitizensPage() {
         female: 'Женский',
       };
 
-      const rows = exportData.map((c) => [
-        c.fullName,
-        c.birthDate ? new Date(c.birthDate).toLocaleDateString('ru-RU') : '',
-        genderLabels[c.gender] || c.gender,
-        c.inn,
-        c.snils,
-        `${c.passportSeries} ${c.passportNumber}`,
-        c.phone,
-        c.email,
-        c.region,
-        c.city,
-        c.registrationAddress || '',
-        c.maritalStatus,
-        c.socialStatus,
-        statusLabels[c.status] || c.status,
-        c.createdAt ? new Date(c.createdAt).toLocaleDateString('ru-RU') : '',
-      ]);
+      // Загружаем ExcelJS динамически, чтобы не раздувать основной бандл
+      const ExcelJS = await import('exceljs');
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Реестр Граждан');
 
-      const worksheetData = [headers, ...rows];
-
-      // Загружаем xlsx динамически, чтобы не раздувать основной бандл
-      const XLSX = await import('xlsx');
-
-      const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
-      worksheet['!cols'] = [
-        { wch: 30 }, // ФИО
-        { wch: 15 }, // Дата рождения
-        { wch: 10 }, // Пол
-        { wch: 15 }, // ИНН
-        { wch: 15 }, // СНИЛС
-        { wch: 20 }, // Паспортные данные
-        { wch: 18 }, // Телефон
-        { wch: 25 }, // Email
-        { wch: 25 }, // Регион
-        { wch: 20 }, // Город
-        { wch: 35 }, // Адрес
-        { wch: 20 }, // Семейное положение
-        { wch: 20 }, // Социальный статус
-        { wch: 15 }, // Статус
-        { wch: 15 }, // Дата регистрации
+      // Колонки — ПДн включаются только при наличии прав
+      const columns: { header: string; key: string; width: number }[] = [
+        { header: 'ФИО', key: 'fullName', width: 30 },
+        { header: 'Дата рождения', key: 'birthDate', width: 15 },
+        { header: 'Пол', key: 'gender', width: 10 },
+        ...(canExportPII
+          ? [
+              { header: 'ИНН', key: 'inn', width: 15 },
+              { header: 'СНИЛС', key: 'snils', width: 15 },
+              { header: 'Паспортные данные', key: 'passport', width: 20 },
+            ]
+          : []),
+        { header: 'Телефон', key: 'phone', width: 18 },
+        { header: 'Email', key: 'email', width: 25 },
+        { header: 'Регион', key: 'region', width: 25 },
+        { header: 'Город', key: 'city', width: 20 },
+        { header: 'Адрес', key: 'address', width: 35 },
+        { header: 'Семейное положение', key: 'marital', width: 20 },
+        { header: 'Социальный статус', key: 'social', width: 20 },
+        { header: 'Статус', key: 'status', width: 15 },
+        { header: 'Дата регистрации', key: 'createdAt', width: 15 },
       ];
 
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Реестр Граждан');
+      worksheet.columns = columns;
 
-      XLSX.writeFile(workbook, `citizens_export_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      // Стилизация заголовков
+      worksheet.getRow(1).font = { bold: true };
+
+      for (const c of exportData) {
+        const row: Record<string, string> = {
+          fullName: c.fullName,
+          birthDate: c.birthDate ? new Date(c.birthDate).toLocaleDateString('ru-RU') : '',
+          gender: genderLabels[c.gender] || c.gender,
+          phone: c.phone,
+          email: c.email,
+          region: c.region,
+          city: c.city,
+          address: c.registrationAddress || '',
+          marital: c.maritalStatus,
+          social: c.socialStatus,
+          status: statusLabels[c.status] || c.status,
+          createdAt: c.createdAt ? new Date(c.createdAt).toLocaleDateString('ru-RU') : '',
+        };
+
+        if (canExportPII) {
+          row.inn = c.inn;
+          row.snils = c.snils;
+          row.passport = `${c.passportSeries} ${c.passportNumber}`;
+        }
+
+        worksheet.addRow(row);
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `citizens_export_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
 
       toast.success(`Экспортировано записей в Excel: ${exportData.length}`);
     } catch {
@@ -207,16 +205,11 @@ export function CitizensPage() {
   }, [
     rowSelection,
     data,
-    debouncedSearch,
-    gender,
-    status,
-    region,
-    maritalStatus,
-    socialStatus,
-    sorting,
+    queryParams,
     selectedCount,
     selectAllFiltered,
     excludedRows,
+    canExportPII,
   ]);
 
   const hasActiveFilters = gender || status || region || maritalStatus || socialStatus;

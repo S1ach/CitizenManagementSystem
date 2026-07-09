@@ -8,18 +8,17 @@
  * - серверную валидацию входящих данных (помимо клиентской zod-валидации);
  * - хранение конфигурации API-ключей в .env файле (VITE_API_URL и др.).
  */
-import type { Citizen, CitizensQueryParams, PaginatedResponse } from '@/entities/citizen/model/types';
+import type {
+  Citizen,
+  CitizensQueryParams,
+  PaginatedResponse,
+} from '@/entities/citizen/model/types';
 import type { FamilyMember } from '@/entities/family-member/model/types';
 import type { CitizenDocument } from '@/entities/document/model/types';
 import type { EducationRecord } from '@/entities/education/model/types';
 import type { EmploymentRecord } from '@/entities/employment/model/types';
 import type { CitizenApplication } from '@/entities/application/model/types';
-import type {
-  MedicalRecord,
-  BenefitsRecord,
-  HistoryEntry,
-  DashboardStats,
-} from '@/shared/types';
+import type { MedicalRecord, BenefitsRecord, HistoryEntry, DashboardStats } from '@/shared/types';
 import { delay, calculateAge } from '@/shared/lib/utils';
 import {
   getCitizensData,
@@ -85,13 +84,21 @@ export async function getCitizens(
   if (params?.maritalStatus) {
     const val = params.maritalStatus;
     if (val === 'Холост / Не замужем') {
-      citizens = citizens.filter((c) => ['Холост', 'Незамужняя', 'Холост / Не замужем'].includes(c.maritalStatus));
+      citizens = citizens.filter((c) =>
+        ['Холост', 'Незамужняя', 'Холост / Не замужем'].includes(c.maritalStatus),
+      );
     } else if (val === 'Женат / Замужем') {
-      citizens = citizens.filter((c) => ['Женат', 'Замужем', 'Женат / Замужем'].includes(c.maritalStatus));
+      citizens = citizens.filter((c) =>
+        ['Женат', 'Замужем', 'Женат / Замужем'].includes(c.maritalStatus),
+      );
     } else if (val === 'Разведен / Разведена') {
-      citizens = citizens.filter((c) => ['Разведен', 'Разведена', 'Разведен / Разведена'].includes(c.maritalStatus));
+      citizens = citizens.filter((c) =>
+        ['Разведен', 'Разведена', 'Разведен / Разведена'].includes(c.maritalStatus),
+      );
     } else if (val === 'Вдовец / Вдова') {
-      citizens = citizens.filter((c) => ['Вдовец', 'Вдова', 'Вдовец / Вдова'].includes(c.maritalStatus));
+      citizens = citizens.filter((c) =>
+        ['Вдовец', 'Вдова', 'Вдовец / Вдова'].includes(c.maritalStatus),
+      );
     } else {
       citizens = citizens.filter((c) => c.maritalStatus === val);
     }
@@ -141,6 +148,91 @@ export async function getCitizens(
     pageSize,
     totalPages,
   };
+}
+
+/**
+ * Возвращает отфильтрованный массив граждан без пагинации и без искусственной задержки.
+ * Используется для экспорта — чтобы не запрашивать pageSize: 999999.
+ */
+export async function getFilteredCitizens(params?: CitizensQueryParams): Promise<Citizen[]> {
+  let citizens = [...getCitizensData()];
+
+  // Search
+  if (params?.search) {
+    const search = params.search.toLowerCase();
+    citizens = citizens.filter(
+      (c) =>
+        c.fullName.toLowerCase().includes(search) ||
+        c.phone.includes(search) ||
+        c.inn.includes(search) ||
+        c.snils.includes(search) ||
+        c.passportNumber.includes(search) ||
+        c.email.toLowerCase().includes(search),
+    );
+  }
+
+  if (params?.gender) {
+    citizens = citizens.filter((c) => c.gender === params.gender);
+  }
+  if (params?.status) {
+    citizens = citizens.filter((c) => c.status === params.status);
+  }
+  if (params?.region) {
+    citizens = citizens.filter((c) => c.region === params.region);
+  }
+  if (params?.citizenship) {
+    citizens = citizens.filter((c) => c.citizenship === params.citizenship);
+  }
+  if (params?.maritalStatus) {
+    const val = params.maritalStatus;
+    if (val === 'Холост / Не замужем') {
+      citizens = citizens.filter((c) =>
+        ['Холост', 'Незамужняя', 'Холост / Не замужем'].includes(c.maritalStatus),
+      );
+    } else if (val === 'Женат / Замужем') {
+      citizens = citizens.filter((c) =>
+        ['Женат', 'Замужем', 'Женат / Замужем'].includes(c.maritalStatus),
+      );
+    } else if (val === 'Разведен / Разведена') {
+      citizens = citizens.filter((c) =>
+        ['Разведен', 'Разведена', 'Разведен / Разведена'].includes(c.maritalStatus),
+      );
+    } else if (val === 'Вдовец / Вдова') {
+      citizens = citizens.filter((c) =>
+        ['Вдовец', 'Вдова', 'Вдовец / Вдова'].includes(c.maritalStatus),
+      );
+    } else {
+      citizens = citizens.filter((c) => c.maritalStatus === val);
+    }
+  }
+  if (params?.socialStatus) {
+    citizens = citizens.filter((c) => c.socialStatus === params.socialStatus);
+  }
+  if (params?.ageFrom !== undefined) {
+    citizens = citizens.filter((c) => calculateAge(c.birthDate) >= params.ageFrom!);
+  }
+  if (params?.ageTo !== undefined) {
+    citizens = citizens.filter((c) => calculateAge(c.birthDate) <= params.ageTo!);
+  }
+
+  // Sort
+  if (params?.sortBy) {
+    const sortKey = params.sortBy;
+    const order = params.sortOrder === 'desc' ? -1 : 1;
+    citizens.sort((a, b) => {
+      const aVal = a[sortKey];
+      const bVal = b[sortKey];
+      if (aVal === undefined || bVal === undefined) {
+        if (aVal === undefined && bVal === undefined) return 0;
+        return aVal === undefined ? 1 : -1;
+      }
+      if (aVal < bVal) return -1 * order;
+      if (aVal > bVal) return 1 * order;
+      return 0;
+    });
+  }
+
+  return citizens;
 }
 
 export async function getCitizenById(id: string): Promise<Citizen | undefined> {
@@ -279,24 +371,35 @@ export async function getMonthlyRegistrations(): Promise<{ month: string; count:
   await delay(200);
   const citizens = getCitizensData();
   const months = [
-    'Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн',
-    'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек',
+    'Янв',
+    'Фев',
+    'Мар',
+    'Апр',
+    'Май',
+    'Июн',
+    'Июл',
+    'Авг',
+    'Сен',
+    'Окт',
+    'Ноя',
+    'Дек',
   ];
 
   const currentYear = new Date().getFullYear();
   return months.map((month, i) => ({
     month,
-    count: citizens.filter((c) => {
-      const d = new Date(c.createdAt);
-      return d.getMonth() === i && d.getFullYear() === currentYear;
-    }).length || Math.floor(Math.random() * 15) + 5,
+    count:
+      citizens.filter((c) => {
+        const d = new Date(c.createdAt);
+        return d.getMonth() === i && d.getFullYear() === currentYear;
+      }).length || Math.floor(Math.random() * 15) + 5,
   }));
 }
 
 export async function getApplicationsByStatus(): Promise<{ status: string; count: number }[]> {
   await delay(150);
   const applicationsMap = getApplicationsData();
-  const statusCounts = { 'Новые': 0, 'В процессе': 0, 'Выполнены': 0, 'Отклонены': 0 };
+  const statusCounts = { Новые: 0, 'В процессе': 0, Выполнены: 0, Отклонены: 0 };
 
   for (const apps of applicationsMap.values()) {
     for (const app of apps) {
@@ -346,27 +449,45 @@ export async function updateCitizen(id: string, updatedFields: Partial<Citizen>)
   updateCitizenData(id, updatedFields);
 }
 
-export async function addDocument(citizenId: string, doc: Omit<CitizenDocument, 'id' | 'citizenId'>): Promise<void> {
+export async function addDocument(
+  citizenId: string,
+  doc: Omit<CitizenDocument, 'id' | 'citizenId'>,
+): Promise<void> {
   await delay(400);
   addDocumentData(citizenId, doc);
 }
 
 export async function createApplication(
   citizenId: string,
-  app: { category: string; priority: 'low' | 'medium' | 'high'; description: string }
+  app: { category: string; priority: 'low' | 'medium' | 'high'; description: string },
 ): Promise<void> {
   await delay(400);
   createApplicationData(citizenId, app);
 }
 
 export async function addCitizen(
-  citizen: Omit<Citizen, 'id' | 'status' | 'createdAt' | 'updatedAt' | 'birthPlace' | 'passportExpirationDate' | 'socialStatus' | 'employmentStatus'> & Partial<Citizen>
+  citizen: Omit<
+    Citizen,
+    | 'id'
+    | 'status'
+    | 'createdAt'
+    | 'updatedAt'
+    | 'birthPlace'
+    | 'passportExpirationDate'
+    | 'socialStatus'
+    | 'employmentStatus'
+  > &
+    Partial<Citizen>,
 ): Promise<Citizen> {
   await delay(400);
   return addCitizenData(citizen);
 }
 
-export async function updateDocument(citizenId: string, docId: string, doc: Partial<CitizenDocument>): Promise<void> {
+export async function updateDocument(
+  citizenId: string,
+  docId: string,
+  doc: Partial<CitizenDocument>,
+): Promise<void> {
   await delay(400);
   updateDocumentData(citizenId, docId, doc);
 }
