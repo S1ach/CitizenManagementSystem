@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import type { SortingState, RowSelectionState } from '@tanstack/react-table';
 import { getCitizens, getFilteredCitizens, getAllRegions } from '@/shared/api/citizens';
 import { useDebounce } from '@/shared/hooks/use-debounce';
@@ -63,6 +63,7 @@ export function CitizensPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['citizens', queryParams],
     queryFn: () => getCitizens(queryParams),
+    placeholderData: keepPreviousData,
   });
 
   const selectedCount = selectAllFiltered
