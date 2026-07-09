@@ -10,7 +10,13 @@ import type { CitizenDocument } from '@/entities/document/model/types';
 import type { EducationRecord } from '@/entities/education/model/types';
 import type { EmploymentRecord } from '@/entities/employment/model/types';
 import type { CitizenApplication } from '@/entities/application/model/types';
-import type { MedicalRecord, BenefitsRecord, HistoryEntry, DashboardStats } from '@/shared/types';
+import type {
+  MedicalRecord,
+  BenefitsRecord,
+  HistoryEntry,
+  DashboardStats,
+  DashboardData,
+} from '@/shared/types';
 
 // Динамическая ленивая загрузка для исключения faker.js из бандла при VITE_USE_MOCKS=false
 const getApi = (() => {
@@ -85,6 +91,11 @@ export async function getCitizenBenefits(citizenId: string): Promise<BenefitsRec
 export async function getCitizenHistory(citizenId: string): Promise<HistoryEntry[]> {
   const api = await getApi();
   return api.getCitizenHistory(citizenId);
+}
+
+export async function getDashboardData(): Promise<DashboardData> {
+  const api = await getApi();
+  return api.getDashboardData();
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {

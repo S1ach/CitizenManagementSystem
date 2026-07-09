@@ -3,15 +3,15 @@ import { DashboardStats } from '@/widgets/dashboard-stats/ui/DashboardStats';
 import { DashboardCharts } from '@/widgets/dashboard-charts/ui/DashboardCharts';
 import { RecentActivity } from '@/widgets/recent-activity/ui/RecentActivity';
 import {
-  getDashboardStats,
+  getDashboardData,
   getRecentCitizens,
   getHighPriorityApplications,
 } from '@/shared/api/citizens';
 
 export function DashboardPage() {
-  const statsQuery = useQuery({
-    queryKey: ['dashboard-stats'],
-    queryFn: getDashboardStats,
+  const dashboardQuery = useQuery({
+    queryKey: ['dashboard-data'],
+    queryFn: getDashboardData,
   });
 
   const recentQuery = useQuery({
@@ -33,9 +33,9 @@ export function DashboardPage() {
         </p>
       </div>
 
-      <DashboardStats stats={statsQuery.data} isLoading={statsQuery.isLoading} />
+      <DashboardStats stats={dashboardQuery.data?.stats} isLoading={dashboardQuery.isLoading} />
 
-      <DashboardCharts />
+      <DashboardCharts data={dashboardQuery.data} isLoading={dashboardQuery.isLoading} />
 
       <RecentActivity
         recentCitizens={recentQuery.data}

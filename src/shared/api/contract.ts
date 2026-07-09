@@ -8,7 +8,13 @@ import type { CitizenDocument } from '@/entities/document/model/types';
 import type { EducationRecord } from '@/entities/education/model/types';
 import type { EmploymentRecord } from '@/entities/employment/model/types';
 import type { CitizenApplication } from '@/entities/application/model/types';
-import type { MedicalRecord, BenefitsRecord, HistoryEntry, DashboardStats } from '@/shared/types';
+import type {
+  MedicalRecord,
+  BenefitsRecord,
+  HistoryEntry,
+  DashboardStats,
+  DashboardData,
+} from '@/shared/types';
 
 export interface CitizensApi {
   getCitizens(params?: CitizensQueryParams): Promise<PaginatedResponse<Citizen>>;
@@ -22,6 +28,7 @@ export interface CitizensApi {
   getCitizenMedical(citizenId: string): Promise<MedicalRecord | undefined>;
   getCitizenBenefits(citizenId: string): Promise<BenefitsRecord | undefined>;
   getCitizenHistory(citizenId: string): Promise<HistoryEntry[]>;
+  getDashboardData(): Promise<DashboardData>;
   getDashboardStats(): Promise<DashboardStats>;
   getAgeDistribution(): Promise<{ range: string; count: number }[]>;
   getCitizensByRegion(): Promise<{ region: string; count: number }[]>;

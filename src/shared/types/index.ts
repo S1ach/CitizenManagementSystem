@@ -70,3 +70,12 @@ export interface DashboardStats {
   pendingApplications: number;
   restrictedCitizens: number;
 }
+
+export interface DashboardData {
+  stats: DashboardStats;
+  ageDistribution: { range: string; count: number }[];
+  byRegion: { region: string; count: number }[];
+  genderDistribution: { gender: string; count: number }[];
+  monthlyRegistrations: { month: string; count: number }[];
+  applicationsByStatus: { status: string; count: number }[];
+}

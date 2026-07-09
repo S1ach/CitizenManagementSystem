@@ -10,7 +10,13 @@ import type { CitizenDocument } from '@/entities/document/model/types';
 import type { EducationRecord } from '@/entities/education/model/types';
 import type { EmploymentRecord } from '@/entities/employment/model/types';
 import type { CitizenApplication } from '@/entities/application/model/types';
-import type { MedicalRecord, BenefitsRecord, HistoryEntry, DashboardStats } from '@/shared/types';
+import type {
+  MedicalRecord,
+  BenefitsRecord,
+  HistoryEntry,
+  DashboardStats,
+  DashboardData,
+} from '@/shared/types';
 
 function buildQueryString(params?: CitizensQueryParams): string {
   if (!params) return '';
@@ -73,6 +79,10 @@ export const realApi: CitizensApi = {
 
   async getCitizenHistory(citizenId) {
     return http.get<HistoryEntry[]>(`/citizens/${citizenId}/history`);
+  },
+
+  async getDashboardData() {
+    return http.get<DashboardData>('/dashboard/data');
   },
 
   async getDashboardStats() {

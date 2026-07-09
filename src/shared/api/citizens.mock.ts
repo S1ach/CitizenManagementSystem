@@ -18,7 +18,13 @@ import type { CitizenDocument } from '@/entities/document/model/types';
 import type { EducationRecord } from '@/entities/education/model/types';
 import type { EmploymentRecord } from '@/entities/employment/model/types';
 import type { CitizenApplication } from '@/entities/application/model/types';
-import type { MedicalRecord, BenefitsRecord, HistoryEntry, DashboardStats } from '@/shared/types';
+import type {
+  MedicalRecord,
+  BenefitsRecord,
+  HistoryEntry,
+  DashboardStats,
+  DashboardData,
+} from '@/shared/types';
 import { delay, calculateAge } from '@/shared/lib/utils';
 import {
   getCitizensData,
@@ -233,6 +239,153 @@ export async function getCitizenBenefits(citizenId: string): Promise<BenefitsRec
 export async function getCitizenHistory(citizenId: string): Promise<HistoryEntry[]> {
   await delay(200);
   return getHistoryData().get(citizenId) || [];
+}
+
+export async function getDashboardData(): Promise<DashboardData> {
+  await delay(350);
+
+  const citizens = getCitizensData();
+  const now = new Date();
+  const thisMonth = now.getMonth();
+  const thisYear = now.getFullYear();
+
+  let activeCitizens = 0;
+  let restrictedCitizens = 0;
+  let maleCitizens = 0;
+  let femaleCitizens = 0;
+  let totalAge = 0;
+  let newThisMonth = 0;
+
+  // Age ranges setup
+  const ageDistributionCounts = {
+    '18-25': 0,
+    '26-35': 0,
+    '36-45': 0,
+    '46-55': 0,
+    '56-65': 0,
+    '65+': 0,
+  };
+
+  // Region setup
+  const regionCounts = new Map<string, number>();
+
+  // Monthly setup
+  const monthlyCounts = Array(12).fill(0);
+
+  for (const c of citizens) {
+    // 1. Stats and genders
+    if (c.status === 'active') activeCitizens++;
+    else if (c.status === 'restricted') restrictedCitizens++;
+
+    if (c.gender === 'male') maleCitizens++;
+    else if (c.gender === 'female') femaleCitizens++;
+
+    const age = getCitizenAge(c);
+    totalAge += age;
+
+    // Age ranges grouping
+    if (age >= 18 && age <= 25) ageDistributionCounts['18-25']++;
+    else if (age >= 26 && age <= 35) ageDistributionCounts['26-35']++;
+    else if (age >= 36 && age <= 45) ageDistributionCounts['36-45']++;
+    else if (age >= 46 && age <= 55) ageDistributionCounts['46-55']++;
+    else if (age >= 56 && age <= 65) ageDistributionCounts['56-65']++;
+    else if (age >= 66) ageDistributionCounts['65+']++;
+
+    // Created date
+    const d = new Date(c.createdAt);
+    if (d.getFullYear() === thisYear) {
+      monthlyCounts[d.getMonth()]++;
+      if (d.getMonth() === thisMonth) {
+        newThisMonth++;
+      }
+    }
+
+    // Region count
+    regionCounts.set(c.region, (regionCounts.get(c.region) || 0) + 1);
+  }
+
+  const averageAge = citizens.length > 0 ? Math.round(totalAge / citizens.length) : 0;
+
+  // Applications setup
+  let totalApps = 0;
+  let pendingApps = 0;
+  const statusCounts = { Новые: 0, 'В процессе': 0, Выполнены: 0, Отклонены: 0 };
+
+  const applicationsMap = getApplicationsData();
+  for (const apps of applicationsMap.values()) {
+    totalApps += apps.length;
+    for (const app of apps) {
+      if (app.status === 'new') {
+        statusCounts['Новые']++;
+        pendingApps++;
+      } else if (app.status === 'in_progress') {
+        statusCounts['В процессе']++;
+        pendingApps++;
+      } else if (app.status === 'completed') {
+        statusCounts['Выполнены']++;
+      } else if (app.status === 'rejected') {
+        statusCounts['Отклонены']++;
+      }
+    }
+  }
+
+  const months = [
+    'Янв',
+    'Фев',
+    'Мар',
+    'Апр',
+    'Май',
+    'Июн',
+    'Июл',
+    'Авг',
+    'Сен',
+    'Окт',
+    'Ноя',
+    'Дек',
+  ];
+  const monthlyRegistrations = months.map((month, i) => ({
+    month,
+    count: monthlyCounts[i],
+  }));
+
+  const byRegion = Array.from(regionCounts.entries())
+    .map(([region, count]) => ({ region, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 10);
+
+  const ageDistribution = Object.entries(ageDistributionCounts).map(([range, count]) => ({
+    range,
+    count,
+  }));
+
+  const genderDistribution = [
+    { gender: 'Мужчины', count: maleCitizens },
+    { gender: 'Женщины', count: femaleCitizens },
+  ];
+
+  const applicationsByStatus = Object.entries(statusCounts).map(([status, count]) => ({
+    status,
+    count,
+  }));
+
+  return {
+    stats: {
+      totalCitizens: citizens.length,
+      activeCitizens,
+      restrictedCitizens,
+      maleCitizens,
+      femaleCitizens,
+      averageAge,
+      newRegistrationsThisMonth: newThisMonth,
+      totalApplications: totalApps,
+      pendingApplications: pendingApps,
+    },
+    ageDistribution,
+    byRegion,
+    genderDistribution,
+    monthlyRegistrations,
+    applicationsByStatus,
+  };
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
