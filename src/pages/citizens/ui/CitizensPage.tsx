@@ -4,17 +4,16 @@ import type { SortingState, RowSelectionState } from '@tanstack/react-table';
 import { getCitizens, getAllRegions } from '@/shared/api/citizens';
 import { useDebounce } from '@/shared/hooks/use-debounce';
 import { CitizensTable } from '@/widgets/citizens-table/ui/CitizensTable';
-import type { CitizensQueryParams, Gender, CitizenStatus } from '@/entities/citizen/model/types';
+import type {
+  Citizen,
+  CitizensQueryParams,
+  Gender,
+  CitizenStatus,
+} from '@/entities/citizen/model/types';
 import { Input } from '@/shared/ui/input';
 import { Button } from '@/shared/ui/button';
 import { AddCitizenDialog } from '@/features/citizen-form/ui/AddCitizenDialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Search, SlidersHorizontal, X, UserPlus, Download, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -40,20 +39,23 @@ export function CitizensPage() {
   const regions = getAllRegions();
 
   // Мемоизация параметров запроса, чтобы не пересоздавать объект при каждом рендере
-  const queryParams = useMemo<CitizensQueryParams>(() => ({
-    search: debouncedSearch || undefined,
-    gender: gender || undefined,
-    status: status || undefined,
-    region: region || undefined,
-    maritalStatus: maritalStatus || undefined,
-    socialStatus: socialStatus || undefined,
-    sortBy: sorting[0]?.id as keyof CitizensQueryParams['sortBy'] extends string
-      ? CitizensQueryParams['sortBy']
-      : undefined,
-    sortOrder: sorting[0]?.desc ? 'desc' : 'asc',
-    page,
-    pageSize: 20,
-  }), [debouncedSearch, gender, status, region, maritalStatus, socialStatus, sorting, page]);
+  const queryParams = useMemo<CitizensQueryParams>(
+    () => ({
+      search: debouncedSearch || undefined,
+      gender: gender || undefined,
+      status: status || undefined,
+      region: region || undefined,
+      maritalStatus: maritalStatus || undefined,
+      socialStatus: socialStatus || undefined,
+      sortBy: sorting[0]?.id as keyof CitizensQueryParams['sortBy'] extends string
+        ? CitizensQueryParams['sortBy']
+        : undefined,
+      sortOrder: sorting[0]?.desc ? 'desc' : 'asc',
+      page,
+      pageSize: 20,
+    }),
+    [debouncedSearch, gender, status, region, maritalStatus, socialStatus, sorting, page],
+  );
 
   const { data, isLoading } = useQuery({
     queryKey: ['citizens', queryParams],
@@ -93,7 +95,7 @@ export function CitizensPage() {
     setIsExporting(true);
     try {
       // TODO: Добавить валидацию полей на бэке перед выгрузкой
-      let exportData: any[] = [];
+      let exportData: Citizen[] = [];
 
       if (selectAllFiltered) {
         const fullResult = await getCitizens({
@@ -135,7 +137,7 @@ export function CitizensPage() {
         'Семейное положение',
         'Социальный статус',
         'Статус',
-        'Дата регистрации'
+        'Дата регистрации',
       ];
 
       const statusLabels: Record<string, string> = {
@@ -167,10 +169,7 @@ export function CitizensPage() {
         c.createdAt ? new Date(c.createdAt).toLocaleDateString('ru-RU') : '',
       ]);
 
-      const worksheetData = [
-        headers,
-        ...rows
-      ];
+      const worksheetData = [headers, ...rows];
 
       // Загружаем xlsx динамически, чтобы не раздувать основной бандл
       const XLSX = await import('xlsx');
@@ -196,7 +195,7 @@ export function CitizensPage() {
 
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Реестр Граждан');
-      
+
       XLSX.writeFile(workbook, `citizens_export_${new Date().toISOString().slice(0, 10)}.xlsx`);
 
       toast.success(`Экспортировано записей в Excel: ${exportData.length}`);
@@ -205,7 +204,20 @@ export function CitizensPage() {
     } finally {
       setIsExporting(false);
     }
-  }, [rowSelection, data, debouncedSearch, gender, status, region, maritalStatus, socialStatus, sorting, selectedCount, selectAllFiltered, excludedRows]);
+  }, [
+    rowSelection,
+    data,
+    debouncedSearch,
+    gender,
+    status,
+    region,
+    maritalStatus,
+    socialStatus,
+    sorting,
+    selectedCount,
+    selectAllFiltered,
+    excludedRows,
+  ]);
 
   const hasActiveFilters = gender || status || region || maritalStatus || socialStatus;
 
@@ -339,7 +351,9 @@ export function CitizensPage() {
 
               {/* Marital Status */}
               <div className="space-y-1.5 flex-1 min-w-[160px]">
-                <label className="text-xs font-medium text-muted-foreground">Семейное положение</label>
+                <label className="text-xs font-medium text-muted-foreground">
+                  Семейное положение
+                </label>
                 <Select
                   value={maritalStatus}
                   onValueChange={(v) => {
@@ -362,7 +376,9 @@ export function CitizensPage() {
 
               {/* Social Status */}
               <div className="space-y-1.5 flex-1 min-w-[140px]">
-                <label className="text-xs font-medium text-muted-foreground">Социальный статус</label>
+                <label className="text-xs font-medium text-muted-foreground">
+                  Социальный статус
+                </label>
                 <Select
                   value={socialStatus}
                   onValueChange={(v) => {
