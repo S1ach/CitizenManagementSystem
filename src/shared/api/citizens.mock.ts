@@ -39,88 +39,98 @@ import {
   addCitizenData,
 } from '@/shared/mock/generateCitizens';
 
-export async function getCitizens(
-  params?: CitizensQueryParams,
-): Promise<PaginatedResponse<Citizen>> {
-  await delay(400);
+const citizenAgeCache = new Map<string, number>();
 
-  let citizens = [...getCitizensData()];
+export function getCitizenAge(c: Citizen): number {
+  let age = citizenAgeCache.get(c.id);
+  if (age === undefined) {
+    age = calculateAge(c.birthDate);
+    citizenAgeCache.set(c.id, age);
+  }
+  return age;
+}
 
-  // Search
-  if (params?.search) {
-    const search = params.search.toLowerCase();
-    citizens = citizens.filter(
-      (c) =>
+function filterCitizensList(citizens: Citizen[], params?: CitizensQueryParams): Citizen[] {
+  if (!params) return citizens;
+
+  const search = params.search?.toLowerCase();
+  const gender = params.gender;
+  const status = params.status;
+  const region = params.region;
+  const citizenship = params.citizenship;
+  const maritalStatus = params.maritalStatus;
+  const socialStatus = params.socialStatus;
+  const ageFrom = params.ageFrom;
+  const ageTo = params.ageTo;
+
+  return citizens.filter((c) => {
+    // 1. Search
+    if (search) {
+      const matchSearch =
         c.fullName.toLowerCase().includes(search) ||
         c.phone.includes(search) ||
         c.inn.includes(search) ||
         c.snils.includes(search) ||
         c.passportNumber.includes(search) ||
-        c.email.toLowerCase().includes(search),
-    );
-  }
-
-  // Filter by gender
-  if (params?.gender) {
-    citizens = citizens.filter((c) => c.gender === params.gender);
-  }
-
-  // Filter by status
-  if (params?.status) {
-    citizens = citizens.filter((c) => c.status === params.status);
-  }
-
-  // Filter by region
-  if (params?.region) {
-    citizens = citizens.filter((c) => c.region === params.region);
-  }
-
-  // Filter by citizenship
-  if (params?.citizenship) {
-    citizens = citizens.filter((c) => c.citizenship === params.citizenship);
-  }
-
-  // Filter by marital status
-  if (params?.maritalStatus) {
-    const val = params.maritalStatus;
-    if (val === 'Холост / Не замужем') {
-      citizens = citizens.filter((c) =>
-        ['Холост', 'Незамужняя', 'Холост / Не замужем'].includes(c.maritalStatus),
-      );
-    } else if (val === 'Женат / Замужем') {
-      citizens = citizens.filter((c) =>
-        ['Женат', 'Замужем', 'Женат / Замужем'].includes(c.maritalStatus),
-      );
-    } else if (val === 'Разведен / Разведена') {
-      citizens = citizens.filter((c) =>
-        ['Разведен', 'Разведена', 'Разведен / Разведена'].includes(c.maritalStatus),
-      );
-    } else if (val === 'Вдовец / Вдова') {
-      citizens = citizens.filter((c) =>
-        ['Вдовец', 'Вдова', 'Вдовец / Вдова'].includes(c.maritalStatus),
-      );
-    } else {
-      citizens = citizens.filter((c) => c.maritalStatus === val);
+        c.email.toLowerCase().includes(search);
+      if (!matchSearch) return false;
     }
-  }
 
-  // Filter by social status
-  if (params?.socialStatus) {
-    citizens = citizens.filter((c) => c.socialStatus === params.socialStatus);
-  }
+    // 2. Gender
+    if (gender && c.gender !== gender) return false;
 
-  // Filter by age range
-  if (params?.ageFrom !== undefined) {
-    citizens = citizens.filter((c) => calculateAge(c.birthDate) >= params.ageFrom!);
-  }
-  if (params?.ageTo !== undefined) {
-    citizens = citizens.filter((c) => calculateAge(c.birthDate) <= params.ageTo!);
-  }
+    // 3. Status
+    if (status && c.status !== status) return false;
 
-  // Sort
+    // 4. Region
+    if (region && c.region !== region) return false;
+
+    // 5. Citizenship
+    if (citizenship && c.citizenship !== citizenship) return false;
+
+    if (maritalStatus) {
+      const matchMarital =
+        maritalStatus === 'Холост / Не замужем'
+          ? ['Холост', 'Незамужняя', 'Холост / Не замужем'].includes(c.maritalStatus)
+          : maritalStatus === 'Женат / Замужем'
+            ? ['Женат', 'Замужем', 'Женат / Замужем'].includes(c.maritalStatus)
+            : maritalStatus === 'Разведен / Разведена'
+              ? ['Разведен', 'Разведена', 'Разведен / Разведена'].includes(c.maritalStatus)
+              : maritalStatus === 'Вдовец / Вдова'
+                ? ['Вдовец', 'Вдова', 'Вдовец / Вдова'].includes(c.maritalStatus)
+                : c.maritalStatus === maritalStatus;
+      if (!matchMarital) return false;
+    }
+
+    // 7. Social Status
+    if (socialStatus && c.socialStatus !== socialStatus) return false;
+
+    // 8. Age range
+    if (ageFrom !== undefined || ageTo !== undefined) {
+      const age = getCitizenAge(c);
+      if (ageFrom !== undefined && age < ageFrom) return false;
+      if (ageTo !== undefined && age > ageTo) return false;
+    }
+
+    return true;
+  });
+}
+
+export async function getCitizens(
+  params?: CitizensQueryParams,
+): Promise<PaginatedResponse<Citizen>> {
+  await delay(400);
+
+  let citizens = getCitizensData();
+
+  // Однопроходная фильтрация
+  citizens = filterCitizensList(citizens, params);
+
+  // Сортировка
   if (params?.sortBy) {
     const sortKey = params.sortBy;
     const order = params.sortOrder === 'desc' ? -1 : 1;
+    citizens = [...citizens];
     citizens.sort((a, b) => {
       const aVal = a[sortKey];
       const bVal = b[sortKey];
@@ -155,70 +165,15 @@ export async function getCitizens(
  * Используется для экспорта — чтобы не запрашивать pageSize: 999999.
  */
 export async function getFilteredCitizens(params?: CitizensQueryParams): Promise<Citizen[]> {
-  let citizens = [...getCitizensData()];
+  let citizens = getCitizensData();
 
-  // Search
-  if (params?.search) {
-    const search = params.search.toLowerCase();
-    citizens = citizens.filter(
-      (c) =>
-        c.fullName.toLowerCase().includes(search) ||
-        c.phone.includes(search) ||
-        c.inn.includes(search) ||
-        c.snils.includes(search) ||
-        c.passportNumber.includes(search) ||
-        c.email.toLowerCase().includes(search),
-    );
-  }
+  citizens = filterCitizensList(citizens, params);
 
-  if (params?.gender) {
-    citizens = citizens.filter((c) => c.gender === params.gender);
-  }
-  if (params?.status) {
-    citizens = citizens.filter((c) => c.status === params.status);
-  }
-  if (params?.region) {
-    citizens = citizens.filter((c) => c.region === params.region);
-  }
-  if (params?.citizenship) {
-    citizens = citizens.filter((c) => c.citizenship === params.citizenship);
-  }
-  if (params?.maritalStatus) {
-    const val = params.maritalStatus;
-    if (val === 'Холост / Не замужем') {
-      citizens = citizens.filter((c) =>
-        ['Холост', 'Незамужняя', 'Холост / Не замужем'].includes(c.maritalStatus),
-      );
-    } else if (val === 'Женат / Замужем') {
-      citizens = citizens.filter((c) =>
-        ['Женат', 'Замужем', 'Женат / Замужем'].includes(c.maritalStatus),
-      );
-    } else if (val === 'Разведен / Разведена') {
-      citizens = citizens.filter((c) =>
-        ['Разведен', 'Разведена', 'Разведен / Разведена'].includes(c.maritalStatus),
-      );
-    } else if (val === 'Вдовец / Вдова') {
-      citizens = citizens.filter((c) =>
-        ['Вдовец', 'Вдова', 'Вдовец / Вдова'].includes(c.maritalStatus),
-      );
-    } else {
-      citizens = citizens.filter((c) => c.maritalStatus === val);
-    }
-  }
-  if (params?.socialStatus) {
-    citizens = citizens.filter((c) => c.socialStatus === params.socialStatus);
-  }
-  if (params?.ageFrom !== undefined) {
-    citizens = citizens.filter((c) => calculateAge(c.birthDate) >= params.ageFrom!);
-  }
-  if (params?.ageTo !== undefined) {
-    citizens = citizens.filter((c) => calculateAge(c.birthDate) <= params.ageTo!);
-  }
-
-  // Sort
+  // Сортировка
   if (params?.sortBy) {
     const sortKey = params.sortBy;
     const order = params.sortOrder === 'desc' ? -1 : 1;
+    citizens = [...citizens];
     citizens.sort((a, b) => {
       const aVal = a[sortKey];
       const bVal = b[sortKey];
