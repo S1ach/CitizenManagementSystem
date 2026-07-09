@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useMemo } from 'react';
+import { useMemo, memo } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
@@ -7,6 +7,7 @@ import {
   type SortingState,
   type RowSelectionState,
   type ColumnDef,
+  type Row,
 } from '@tanstack/react-table';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { Checkbox } from '@/shared/ui/checkbox';
@@ -15,6 +16,37 @@ import { Button } from '@/shared/ui/button';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Inbox } from 'lucide-react';
 import { citizensColumns } from '../model/columns';
 import type { Citizen, PaginatedResponse } from '@/entities/citizen/model/types';
+
+interface MemoizedTableRowProps {
+  row: Row<Citizen>;
+  isSelected: boolean;
+  onRowClick: () => void;
+}
+
+const MemoizedTableRow = memo(
+  function MemoizedTableRow({ row, isSelected, onRowClick }: MemoizedTableRowProps) {
+    return (
+      <TableRow
+        data-state={isSelected && 'selected'}
+        className="cursor-pointer hover:bg-accent/50 transition-colors"
+        onClick={onRowClick}
+      >
+        {row.getVisibleCells().map((cell) => (
+          <TableCell key={cell.id} className="py-3">
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </TableCell>
+        ))}
+      </TableRow>
+    );
+  },
+  (prevProps, nextProps) => {
+    return (
+      prevProps.isSelected === nextProps.isSelected &&
+      prevProps.row.id === nextProps.row.id &&
+      prevProps.row.original === nextProps.row.original
+    );
+  },
+);
 
 interface CitizensTableProps {
   data?: PaginatedResponse<Citizen>;
@@ -235,18 +267,12 @@ export function CitizensTable({
           </TableHeader>
           <TableBody>
             {table.getRowModel().rows.map((row) => (
-              <TableRow
+              <MemoizedTableRow
                 key={row.id}
-                data-state={(selectAllFiltered || row.getIsSelected()) && 'selected'}
-                className="cursor-pointer hover:bg-accent/50 transition-colors"
-                onClick={() => navigate(`/citizens/${row.original.id}`)}
-              >
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className="py-3">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
-              </TableRow>
+                row={row}
+                isSelected={selectAllFiltered || row.getIsSelected()}
+                onRowClick={() => navigate(`/citizens/${row.original.id}`)}
+              />
             ))}
           </TableBody>
         </Table>
